@@ -1,0 +1,625 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "Get instructions from chat\n\nAI agent 1 -> add prompt to featch JIRA bug ticket ID details with the help of LLM and simple memory and JIRA tool\n\nAgent 2 --> TAKE INPUT from agent 1 and create a test plan and generate a document.\ntoo --> google doc,LLM\n\nAgent 3 -- > Take input from agent 2  and generate  a test case document in tool google sheet\n\nAgent 4 --> take input from agent 3 and create a JIRA task ticket ,using tool JIRA,\ngoogle doc and sheet should be attached in JIRA ticket\n\n\n\n\n\n",
+        "height": 224,
+        "width": 800
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1584,
+        544
+      ],
+      "id": "ba2f372d-4e60-4f92-848e-9d7cbcfd9dc1",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are QA engineer and read the bug details from JIRA ID as provide in chat"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        80,
+        96
+      ],
+      "id": "d71827f2-40c5-45b7-bca7-4184a3711dc3",
+      "name": "AI Agent Get JIRA BUG Details"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "issueKey": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Issue_Key', ``, 'string') }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
+      "position": [
+        144,
+        320
+      ],
+      "id": "92fcf4e7-4c09-431b-a876-c5c3bc731629",
+      "name": "Get an issue in Jira Software",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "EENhqS1fF8STTyeS",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"bugId\": \"this is a jira id\",\n\t\"title\":\"summary of the bug\",\n  \"description\": \"details and steps of bug\"\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        272,
+        320
+      ],
+      "id": "cf0c4934-de2f-4941-843d-16e98d3dd1d7",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        352,
+        528
+      ],
+      "id": "18fb9414-351d-4609-942b-7d461ce9b1cb",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "HwQ6QXv2miIejbTL",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Generate a test plan document for the following bug:\\n\\nTitle: {{ $(\"AI Agent Get JIRA BUG Details\").item.json.output.title }}\\nDescription: {{ $(\"AI Agent Get JIRA BUG Details\").item.json.output.description }}\\n\\nUse the standard VWO test plan template structure with all sections properly formatted in HTML with proper styling:\\n- Use Arial font family\\n- Include proper headings (h1, h2, h3) with color #2F4F4F\\n- Format tables with borders, padding, and header background #f2f2f2\\n- Add sections with proper spacing\\n- Use readable line height (1.6)\\n- Add margins and padding for better readability\\n\\nDo not wrap the output in code blocks.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a Senior QA Test Manager responsible for creating comprehensive test plans. Generate detailed test plan documentation in well-formatted HTML with proper styling, tables, sections, and professional appearance. Use the following CSS guidelines: body {font-family: Arial, sans-serif; line-height: 1.6; margin: 20px;} h1, h2, h3 {color: #2F4F4F;} table {border-collapse: collapse; width: 100%; margin-bottom: 20px;} th, td {border: 1px solid #ccc; padding: 8px; text-align: left;} th {background-color: #f2f2f2;} .section {margin-bottom: 30px;} .subsection {margin-left: 20px; margin-bottom: 15px;}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        640,
+        96
+      ],
+      "id": "12dcf68b-88d6-4a1e-bde8-5b311058be2b",
+      "name": "AI Agent Generate Test Plan"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -208,
+        96
+      ],
+      "id": "95fc1aba-17a7-473a-8587-c7c9ec4a5a91",
+      "name": "When chat message received",
+      "webhookId": "689f88fe-3228-4741-917b-0427d31cef77"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $('Create Test Plan Doc').item.json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{ $json.formattedContent }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        96
+      ],
+      "id": "a68ad824-e802-4b2b-b173-163b3c0d9408",
+      "name": "Update a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "K7w1qOKvQ9ZbxNg7",
+          "name": "Google Docs OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "folderId": "1oBYI8v7aJb-oDUYzM37yiRXinHzv8raa",
+        "title": "={{ $('AI Agent Get JIRA BUG Details').item.json.output.title }}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        992,
+        96
+      ],
+      "id": "79d598d4-65ae-492e-971b-d2402a552879",
+      "name": "Create Test Plan Doc",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "K7w1qOKvQ9ZbxNg7",
+          "name": "Google Docs OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Bug Details:\\n- JIRA ID: {{ $(\"AI Agent Get JIRA BUG Details\").item.json.output.bugId }}\\n- Title: {{ $(\"AI Agent Get JIRA BUG Details\").item.json.output.title }}\\n- Description: {{ $(\"AI Agent Get JIRA BUG Details\").item.json.output.description }}\\n\\nGenerate exactly 15 distinct test cases distributed across these categories:\\n- Happy Path (5 cases)\\n- Positive (3 cases)\\n- Negative (3 cases)\\n- Boundary Value (2 cases)\\n- Regression (1 case)\\n- Security (1 case)\\n\\nFor each test case in the testCases array:\\n- TestCaseID: Unique identifier (TC001, TC002, etc.)\\n- JiraID: {{ $(\"AI Agent Get JIRA BUG Details\").item.json.output.bugId }}\\n- Module: Feature area being tested\\n- TestCaseTitle: Clear, concise title\\n- Precondition: Setup required before test\\n- TestSteps: Numbered steps (use newline for line breaks)\\n- TestData: Input values needed\\n- ExpextedResult: What should happen\\n- Proiority: High, Medium, or Low\\n- TestType: Category name (Happy Path, Positive, Negative, Boundary Value, Regression, or Security)",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a Senior QA Automation Engineer and Lead Tester with 15+ years of experience in manual and automated testing. Your expertise lies in identifying edge cases, security vulnerabilities, and performance bottlenecks. Generate comprehensive test cases following the exact schema provided. Ensure all JSON output is valid and properly formatted."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1664,
+        96
+      ],
+      "id": "5046e120-71a1-48d0-bcfa-8836ea2a55d2",
+      "name": "AI Agent Generate The Test Cases"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "12OJ5jPsDJzj7abNQcl_pUVeFTAGeOgSJ3KqMETo-C1Y",
+          "mode": "list",
+          "cachedResultName": "n8nTC",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12OJ5jPsDJzj7abNQcl_pUVeFTAGeOgSJ3KqMETo-C1Y/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12OJ5jPsDJzj7abNQcl_pUVeFTAGeOgSJ3KqMETo-C1Y/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Test Case ID": "={{ $json['output.testCases'].TestCaseID }}",
+            "Jira ID": "={{ $json['output.testCases'].JiraID }}",
+            "Module/Feature": "={{ $json['output.testCases'].Module }}",
+            "Test Case Title": "={{ $json['output.testCases'].TestCaseTitle }}",
+            "Preconditions": "={{ $json['output.testCases'].Precondition }}",
+            "Test Steps": "={{ $json['output.testCases'].TestSteps }}",
+            "Test Data": "={{ $json['output.testCases'].TestData }}",
+            "Expected Result": "={{ $json['output.testCases'].ExpextedResult }}",
+            "Priority": "={{ $json['output.testCases'].Proiority }}",
+            "Test Type": "={{ $json['output.testCases'].TestType }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Test Case ID",
+              "displayName": "Test Case ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Jira ID",
+              "displayName": "Jira ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Module/Feature",
+              "displayName": "Module/Feature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Test Case Title",
+              "displayName": "Test Case Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Preconditions",
+              "displayName": "Preconditions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Test Steps",
+              "displayName": "Test Steps",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Test Data",
+              "displayName": "Test Data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Expected Result",
+              "displayName": "Expected Result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Test Type",
+              "displayName": "Test Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2336,
+        96
+      ],
+      "id": "2e3cd29c-4e95-4b67-8c1e-1e27354148f5",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "gs7N14gu5DH6pURF",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"testCases\": [\n    {\n      \"TestCaseID\": \"TC001\",\n      \"JiraID\": \"KAN-6\",\n      \"Module\": \"Login\",\n      \"TestCaseTitle\": \"Verify successful login with valid credentials\",\n      \"Precondition\": \"User is on login page\",\n      \"TestSteps\": \"1. Enter valid email\\n2. Enter valid password\\n3. Click Login\",\n      \"TestData\": \"email: test@example.com, password: ValidPass123\",\n      \"ExpextedResult\": \"User is logged in and redirected to dashboard\",\n      \"Proiority\": \"High\",\n      \"TestType\": \"Positive\"\n    }\n  ]\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1744,
+        320
+      ],
+      "id": "40b0b5c5-4c82-40a2-a6db-8f68f7c5411f",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.testCases",
+        "include": "selectedOtherFields",
+        "fieldsToInclude": "output",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2112,
+        96
+      ],
+      "id": "e19b027f-2b82-4695-886e-07aa8702110b",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        16,
+        320
+      ],
+      "id": "b707a779-e632-4931-8a70-6f418e32d83d",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "EMVYMTUvTUDRgxWK",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        720,
+        320
+      ],
+      "id": "9f75f212-b36f-4429-bd8c-1484018c6c29",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "EMVYMTUvTUDRgxWK",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        416
+      ],
+      "id": "0dde9763-dcc2-46fb-81ab-66fe4797b749",
+      "name": "Groq Chat Model2",
+      "credentials": {
+        "groqApi": {
+          "id": "EMVYMTUvTUDRgxWK",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "html": "={{ $('AI Agent Generate Test Plan').item.json.output }}",
+        "destinationKey": "formattedContent",
+        "options": {
+          "maxConsecutiveNewlines": 2,
+          "useLinkReferenceDefinitions": false
+        }
+      },
+      "id": "463b9f83-5aaa-4643-89d2-5f1d4350cde3",
+      "name": "Convert HTML to Markdown",
+      "type": "n8n-nodes-base.markdown",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        96
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent Get JIRA BUG Details": {
+      "main": [
+        [
+          {
+            "node": "AI Agent Generate Test Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get an issue in Jira Software": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Get JIRA BUG Details",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent Get JIRA BUG Details",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent Generate Test Plan": {
+      "main": [
+        [
+          {
+            "node": "Create Test Plan Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent Get JIRA BUG Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Test Plan Doc": {
+      "main": [
+        [
+          {
+            "node": "Convert HTML to Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a document": {
+      "main": [
+        [
+          {
+            "node": "AI Agent Generate The Test Cases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent Generate The Test Cases": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent Generate The Test Cases",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Get JIRA BUG Details",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Generate Test Plan",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Generate The Test Cases",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Structured Output Parser1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert HTML to Markdown": {
+      "main": [
+        [
+          {
+            "node": "Update a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "983afa94-e67a-47d9-9e94-b178c272e9bd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6af0a977d7e781eabad0df0212cd69570586be23e183cc66bd215d93d27e2b42"
+  },
+  "id": "ArYrTnz6VfzZpQcN",
+  "tags": []
+}
